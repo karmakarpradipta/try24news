@@ -1,7 +1,5 @@
-import { StatusBar } from "expo-status-bar";
 import React from "react";
 import { StyleSheet, View, Text } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NewsTopic } from "../../component/read/CategoryTabs";
 import ExclusiveNews from "../../component/read/ExclusiveNews";
 import Header from "../../component/read/Header";
@@ -21,7 +19,6 @@ const TABS_SECTION_HEIGHT = 36;
 const HEADER_TOTAL_HEIGHT = LOGO_SECTION_HEIGHT + TABS_SECTION_HEIGHT;
 
 const Read = () => {
-  const insets = useSafeAreaInsets();
   const [selectedCategory, setSelectedCategory] = React.useState(1);
   const newsTopic: NewsTopic[] = [
     { id: 1, name: "Top News", icon: "megaphone-outline" },
@@ -64,30 +61,17 @@ const Read = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
-      
-      {/* Status Bar Background Filler - keeps header content from showing in status area */}
-      <View style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: insets.top,
-        backgroundColor: '#fff',
-        zIndex: 2000,
-      }} />
-
       <Header 
         animatedHeaderStyle={animatedHeaderStyle} 
         data={newsTopic} 
-        topInset={insets.top}
+        topInset={0}
         selectedId={selectedCategory}
         onSelect={(item) => setSelectedCategory(item.id)}
       />
 
       <Animated.ScrollView
         style={styles.content}
-        contentContainerStyle={{ paddingTop: HEADER_TOTAL_HEIGHT + insets.top }}
+        contentContainerStyle={{ paddingTop: HEADER_TOTAL_HEIGHT }}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
       >

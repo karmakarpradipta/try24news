@@ -34,7 +34,7 @@ const Header = ({
       {/* icon brand */}
       <View style={styles.headerContainer}>
         <Image
-          source={require("../../assets/images/try24news.png")}
+          source={require("../../assets/images/Try24News.png")}
           style={styles.logo}
         />
         <View style={styles.rightIcons}>

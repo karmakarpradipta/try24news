@@ -10,18 +10,19 @@ export const initializeAuthThunk = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const storedData = await AsyncStorage.getItem("accessToken");
-      if (!storedData) {
+      const storedUser = await AsyncStorage.getItem("user");
+      
+      if (!storedData||!storedUser) {
         throw new Error("No access token found.");
       }
 
-      const data = JSON.parse(storedData);
-
-      // OPTIONAL BUT RECOMMENDED: Validate token expiry here if your backend supports it
-      // const response = await fetch(`${BASE_URL}/auth/validate`, { headers: { Authorization: `Bearer ${data.accessToken}` } });
-      // if (!response.ok) throw new Error("Token expired");
-      return data; // Returns { user, accessToken }
+      return {
+        accessToken: JSON.parse(storedData),
+        user: storedUser ? JSON.parse(storedUser) : null,
+      };
     } catch (err: any) {
       await AsyncStorage.removeItem("accessToken");
+      await AsyncStorage.removeItem("user");
       return rejectWithValue(err.message);
     }
   },
@@ -44,7 +45,6 @@ export const loginWithPasswordThunk = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      console.log(country, email, password, loginWithOtp);
       const response = await fetch(`${BASE_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -55,17 +55,17 @@ export const loginWithPasswordThunk = createAsyncThunk(
           loginWithOtp: loginWithOtp,
         }),
       });
-      if (!response.ok)
-        throw new Error("Invalid credentials. Check your input.");
-      console.log(response.ok);
-
+      
       const data = await response.json();
-      console.log("thunk", data);
+      if (!response.ok)
+        throw new Error(data.message || "Invalid credentials. Check your input.");
+
       if (loginWithOtp) return { email, ...data };
+      
       await AsyncStorage.setItem("accessToken", JSON.stringify(data?.token));
+      await AsyncStorage.setItem("user", JSON.stringify(data?.userDetails));
       return data;
     } catch (err: any) {
-      console.log(err);
       return rejectWithValue(err.message);
     }
   },
@@ -74,7 +74,7 @@ export const loginWithPasswordThunk = createAsyncThunk(
 export const verifyOTPThunk = createAsyncThunk(
   "auth/verifyOTP",
   async (
-    { email, otp }: { email: string; otp: string; country: string },
+    { email, otp }: { email: string; otp: string;},
     { rejectWithValue },
   ) => {
     try {
@@ -83,12 +83,13 @@ export const verifyOTPThunk = createAsyncThunk(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp }),
       });
-      console.log(response);
-      if (!response.ok)
-        throw new Error("Invalid or expired verification code.");
-
+      
       const data = await response.json();
-      await AsyncStorage.setItem("accessToken", JSON.stringify(data));
+      if (!response.ok)
+        throw new Error(data.msg || "Invalid or expired verification code.");
+
+      await AsyncStorage.setItem("accessToken", JSON.stringify(data?.token));
+      await AsyncStorage.setItem("user", JSON.stringify(data?.userDetails));
       return data;
     } catch (err: any) {
       return rejectWithValue(err.message);
@@ -108,13 +109,43 @@ export const reSendOTPThunk = createAsyncThunk(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, country, loginWithOtp: true }),
       });
-      if (!response.ok)
-        throw new Error("Failed to dispatch OTP verification code.");
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.message || "Failed to dispatch OTP verification code.");
+      }
       return email;
     } catch (err: any) {
       return rejectWithValue(err.message);
     }
   },
+);
+
+export const updateProfileThunk = createAsyncThunk(
+  "auth/updateProfile",
+  async (formData: FormData, { getState, rejectWithValue }) => {
+    try {
+      const state = getState() as any;
+      const token = state.auth.accessToken;
+
+      const response = await fetch(`${BASE_URL}/user/editProfile`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update profile");
+      }
+
+      return data; // Expected to return updated user details
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
 );
 
 export const loginWithGoogleThunk = createAsyncThunk(

@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import CountryPicker, { CountryCode } from "react-native-country-picker-modal";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import { useDispatch, useSelector } from "react-redux";
 import { Colors } from "../../constants/Theme";
 import { loginWithPasswordThunk } from "../../redux/features/auth/authThunk";
@@ -38,7 +39,9 @@ export default function Signin() {
   const router = useRouter();
   const { submitting } = useSelector((state: RootState) => state.auth);
 
-  const handlePrimaryAction = () => {
+  const handlePrimaryAction = async () => {
+    if (submitting) return;
+
     const trimmedValue = form.input.trim();
     if (!trimmedValue) {
       update({ error: "Please enter a valid email address or phone no!" });
@@ -58,37 +61,32 @@ export default function Signin() {
     update({ error: "" });
     try {
       if (!form.isPassword) {
-        dispatch(
+        await dispatch(
           loginWithPasswordThunk({
             country: form.country,
             email: trimmedValue,
             password: "",
             loginWithOtp: true,
           }),
-        ).unwrap().then(() => {
-          console.log("otp sent");
-          router.push("/verifyOtp");
-        })
+        ).unwrap();
+        router.push({ pathname: "/verifyOtp", params: { country: form.country } });
       } else {
         if (!form.password) return;
-        dispatch(
+        await dispatch(
           loginWithPasswordThunk({
             country: form.country,
             email: trimmedValue,
             password: form.password,
             loginWithOtp: false,
           }),
-        )
-          .unwrap()
-          .then(() => {
-            router.replace("/(home)/read");
-          })
-          .catch((err) => {
-            throw new Error(err);
-          });
+        ).unwrap();
+        router.replace("/(home)/read");
       }
-    } catch (err) {
-      console.log(err);
+    } catch (err: any) {
+      Toast.show({
+        type: "error",
+        text1: typeof err === "string" ? err : err?.message || "Login failed",
+      });
     }
   };
 
@@ -143,7 +141,7 @@ export default function Signin() {
             <View style={styles.card}>
               <View style={styles.logoContainer}>
                 <Image
-                  source={require("../../assets/images/try24news.png")}
+                  source={require("../../assets/images/Try24News.png")}
                   style={styles.logoImage}
                   contentFit="contain"
                 />
@@ -233,7 +231,7 @@ export default function Signin() {
                   activeOpacity={0.85}
                 >
                   {submitting ? (
-                    <ActivityIndicator />
+                    <ActivityIndicator color="#fff" />
                   ) : (
                     <MaterialCommunityIcons
                       name={form.isPassword ? "login" : "send"}
@@ -276,6 +274,12 @@ export default function Signin() {
                 <TouchableOpacity
                   style={styles.googleButton}
                   activeOpacity={0.8}
+                  onPress={() =>
+                    Toast.show({
+                      type: "info",
+                      text1: "Google Sign-In coming soon",
+                    })
+                  }
                 >
                   <FontAwesome
                     name="google"

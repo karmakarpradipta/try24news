@@ -1,9 +1,11 @@
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { MenuProvider } from "react-native-popup-menu";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { initializeAuthThunk } from "../redux/features/auth/authThunk";
@@ -14,30 +16,27 @@ SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
   const dispatch = useDispatch<AppDispatch>();
-  const { accessToken, loading } = useSelector(
+  const { accessToken, loading }: any = useSelector(
     (state: RootState) => state.auth,
   );
 
   useEffect(() => {
-    dispatch(initializeAuthThunk()).unwrap(
-    ).then(()=>{
-      console.log(accessToken);
-    }).catch((err)=>{
-      Toast.show({
-        type: "error",
-        text1: err,
+    dispatch(initializeAuthThunk())
+      .unwrap()
+      .catch((err) => {
+        Toast.show({
+          type: "error",
+          text1: err,
+        });
       })
-      console.log(err);
-    })
-    
-    .finally(() => {
-      SplashScreen.hideAsync();
-    });
-  }, [dispatch, accessToken]);
+      .finally(() => {
+        SplashScreen.hideAsync();
+      });
+  }, [dispatch]);
 
   if (loading)
     return (
-      <View>
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" />
       </View>
     );
@@ -57,12 +56,17 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <Provider store={store}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <MenuProvider>
-            <RootLayoutNav />
-          <Toast />
-        </MenuProvider>
-      </GestureHandlerRootView>
+      <SafeAreaProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <MenuProvider>
+            <SafeAreaView style={{ flex: 1}}>
+              <StatusBar style="dark" />
+              <RootLayoutNav />
+              <Toast />
+            </SafeAreaView>
+          </MenuProvider>
+        </GestureHandlerRootView>
+      </SafeAreaProvider>
     </Provider>
   );
 }

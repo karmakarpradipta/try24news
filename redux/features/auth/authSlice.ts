@@ -5,6 +5,7 @@ import {
   loginWithGoogleThunk,
   loginWithPasswordThunk,
   reSendOTPThunk,
+  updateProfileThunk,
   verifyOTPThunk,
 } from "./authThunk";
 
@@ -37,6 +38,7 @@ const authSlice = createSlice({
       state.accessToken = null;
       state.transientIdentifier = null;
       AsyncStorage.removeItem("accessToken");
+      AsyncStorage.removeItem("user");
     },
   },
   extraReducers: (builder) => {
@@ -47,14 +49,13 @@ const authSlice = createSlice({
       })
       .addCase(initializeAuthThunk.fulfilled, (state, action) => {
         state.loading = false; // Stop loading spinner
-        state.user = action.payload.user;
         state.accessToken = action.payload.accessToken;
+        state.user = action.payload.user;
       })
       .addCase(initializeAuthThunk.rejected, (state) => {
         state.loading = false; // Stop loading spinner, user will go to login screen
         state.user = null;
         state.accessToken = null;
-        console.log("initializeAuthThunk rejected");
       })
       .addCase(reSendOTPThunk.pending, (state) => {
         state.submitting = true;
@@ -65,6 +66,23 @@ const authSlice = createSlice({
         state.transientIdentifier = action.payload; // Saves input to populate the verification text
       })
       .addCase(reSendOTPThunk.rejected, (state, action) => {
+        state.submitting = false;
+        state.error = action.payload as string;
+      })
+      .addCase(updateProfileThunk.pending, (state) => {
+        state.submitting = true;
+        state.error = null;
+      })
+      .addCase(updateProfileThunk.fulfilled, (state, action) => {
+        state.submitting = false;
+        const user = action.payload?.user;
+        state.user = {
+          ...state.user,
+          ...user,
+        };
+        AsyncStorage.setItem("user", JSON.stringify(user));
+      })
+      .addCase(updateProfileThunk.rejected, (state, action) => {
         state.submitting = false;
         state.error = action.payload as string;
       })
@@ -93,7 +111,7 @@ const authSlice = createSlice({
           state.user = action.payload?.userDetails;
           state.accessToken = action.payload?.token;
           state.newUser = action.payload?.newUser;
-          state.transientIdentifier = action.payload?.userDetails?.email;
+          state.transientIdentifier = action.payload?.email;
         },
       )
       .addMatcher(

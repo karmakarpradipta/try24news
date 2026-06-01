@@ -1,8 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../../constants/Theme";
 
 export default function HomeLayout() {
+  const insets = useSafeAreaInsets();
+
+  // Base height for the content inside the tab bar
+  const TAB_BAR_CONTENT_HEIGHT = 40;
+
+  // Calculate total height including device notches/home bars
+  const totalTabBarHeight = TAB_BAR_CONTENT_HEIGHT + insets.bottom;
+
   return (
     <Tabs
       screenOptions={{
@@ -10,10 +20,23 @@ export default function HomeLayout() {
         tabBarActiveTintColor: Colors.orange,
         tabBarInactiveTintColor: Colors.text3,
         tabBarStyle: {
-          borderTopWidth: 0,
-          elevation: 0,
-          shadowOpacity: 0,
-          position: "absolute",
+          height: totalTabBarHeight,
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
+          paddingTop: 8,
+          backgroundColor: "#ffffff",
+          borderTopWidth: 1,
+          borderTopColor: "#e5e5e5",
+          ...Platform.select({
+            ios: {
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: -2 },
+              shadowOpacity: 0.05,
+              shadowRadius: 3,
+            },
+            android: {
+              elevation: 8,
+            },
+          }),
         },
         tabBarLabelStyle: {
           fontSize: 12,
@@ -30,25 +53,22 @@ export default function HomeLayout() {
           ),
         }}
       />
+
       <Tabs.Screen
-        name="see" // Hide tab bar on See screen
+        name="see"
         options={{
           title: "See",
           tabBarIcon: ({ color }) => (
             <Ionicons name="play-circle" size={24} color={color} />
           ),
-          tabBarStyle: {
-            backgroundColor: "#000",
-            borderTopWidth: 0,
-            elevation: 0,
-          }, // Hide tab bar on See screen
+          tabBarStyle: { display: "none" },
         }}
       />
+
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
-          headerShown: false,
           tabBarIcon: ({ color }) => (
             <Ionicons name="person" size={24} color={color} />
           ),

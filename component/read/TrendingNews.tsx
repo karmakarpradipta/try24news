@@ -88,7 +88,6 @@ const TrendingNews = () => {
               key={`${item.id}-${index}`}
               style={styles.itemContainer}
               activeOpacity={0.8}
-              onPress={() => console.log("Pressed:", item.name)}
             >
               <Text style={styles.itemText}>{item.name}</Text>
               <AntDesign

@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import {
@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { OtpInput } from "react-native-otp-entry";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import { useDispatch, useSelector } from "react-redux";
 import { Colors } from "../../constants/Theme";
 import {
@@ -18,16 +19,22 @@ import {
   verifyOTPThunk,
 } from "../../redux/features/auth/authThunk";
 import { AppDispatch, RootState } from "../../redux/store";
+
 export default function VerifyOtp() {
   const router = useRouter();
+  const { country } = useLocalSearchParams<{ country?: string }>();
   const dispatch = useDispatch<AppDispatch>();
-  const {
-    transientIdentifier,
-    submitting,
-    error: reduxError,
-  } = useSelector((state: RootState) => state.auth);
+  const { transientIdentifier, submitting } = useSelector(
+    (state: RootState) => state.auth,
+  );
   const [otp, setOtp] = useState("");
   const [timer, setTimer] = useState(60);
+
+  useEffect(() => {
+    if (!transientIdentifier) {
+      router.replace("/signin");
+    }
+  }, [transientIdentifier]);
 
   // Helper to mask the email or phone number
   const getMaskedIdentifier = (id: string | null) => {
@@ -46,25 +53,45 @@ export default function VerifyOtp() {
   }, [timer]);
 
   const handleVerify = async () => {
-    if (otp.length < 6 || !transientIdentifier) return;
-
+    if (otp.length < 6 || !transientIdentifier) {
+      return Toast.show({
+        type: "error",
+        text1: "Please enter a valid verification code",
+      });
+    }
     try {
       await dispatch(
         verifyOTPThunk({
           email: transientIdentifier,
           otp,
-          country: "IN",
         }),
       ).unwrap();
       router.replace("/(home)/read");
     } catch (e) {
-      console.log("Verification Error:", e);
+      Toast.show({
+        type: "error",
+        text1: e as string,
+      });
     }
   };
 
   const handleResend = () => {
     if (timer === 0 && transientIdentifier) {
-      dispatch(reSendOTPThunk({ email: transientIdentifier, country: "IN" }));
+      setOtp("");
+      dispatch(reSendOTPThunk({ email: transientIdentifier, country: country || "IN" }))
+        .unwrap()
+        .then(() => {
+          Toast.show({
+            type: "success",
+            text1: "Verification code sent successfully",
+          });
+        })
+        .catch((e) => {
+          Toast.show({
+            type: "error",
+            text1: e as string,
+          });
+        });
       setTimer(60);
     }
   };
@@ -96,8 +123,6 @@ export default function VerifyOtp() {
           }}
         />
 
-        {reduxError && <Text style={styles.error}>{reduxError}</Text>}
-
         <TouchableOpacity
           style={styles.btn}
           onPress={handleVerify}
@@ -109,6 +134,19 @@ export default function VerifyOtp() {
             <Text style={styles.btnText}>Verify</Text>
           )}
         </TouchableOpacity>
+        {submitting && (
+          <View
+            style={{
+              ...StyleSheet.absoluteFillObject,
+              backgroundColor: "rgba(0, 0, 0, 0.5)",
+              justifyContent: "center",
+              alignItems: "center",
+              zIndex: 1000,
+            }}
+          >
+            <ActivityIndicator color="#fff" />
+          </View>
+        )}
 
         <TouchableOpacity
           style={styles.resend}

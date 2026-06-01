@@ -1,9 +1,8 @@
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useRef, useState } from "react";
 import { Dimensions, FlatList, View, ViewToken } from "react-native";
-import StoryItem from "../../component/see/StoryItem";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Header from "../../component/see/Header";
+import StoryItem from "../../component/see/StoryItem";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("screen");
 
@@ -231,29 +230,42 @@ const videosData: Video[] = [
 ];
 
 const See = () => {
-  const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const previousIndexRef = useRef(0);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const insets = useSafeAreaInsets();
 
-  // The video should be between status bar and tab bar
-  const ITEM_HEIGHT = SCREEN_HEIGHT - tabBarHeight - insets.top;
+  // The video should be between top and tab bar
+  const ITEM_HEIGHT = SCREEN_HEIGHT - insets.bottom - insets.top;
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
       if (viewableItems.length > 0) {
         const index = viewableItems[0].index;
         if (index !== null) {
-          setCurrentIndex(index);
+          if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+          }
+          debounceTimerRef.current = setTimeout(() => {
+            previousIndexRef.current = index;
+            setCurrentIndex(index);
+          }, 100);
         }
       }
     },
     [],
   );
 
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 50, // Item is "visible" when 50% is on screen
+  }).current;
+
   return (
-    <View style={{ flex: 1, backgroundColor: "black", paddingTop: insets.top }}>
-      <StatusBar style="light" backgroundColor="black" />
+    <View style={{ flex: 1, position: "relative"}}>
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0,height:56,zIndex: 100 }}>
+        <Header />
+      </View>
       <FlatList
         ref={flatListRef}
         data={videosData}
@@ -269,6 +281,7 @@ const See = () => {
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM_HEIGHT}
         snapToAlignment="start"
+        viewabilityConfig={viewabilityConfig}
         decelerationRate="fast"
         onViewableItemsChanged={onViewableItemsChanged}
         getItemLayout={(data, index) => ({
@@ -276,9 +289,10 @@ const See = () => {
           offset: ITEM_HEIGHT * index,
           index,
         })}
+        initialNumToRender={1}
         windowSize={3}
         maxToRenderPerBatch={2}
-        removeClippedSubviews
+        removeClippedSubviews={false}
       />
     </View>
   );

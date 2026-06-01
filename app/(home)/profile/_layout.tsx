@@ -25,7 +25,7 @@ const ProfileLayout = () => {
       <Stack.Screen
         name="edit"
         options={{
-          title: "Edit Profile",
+          headerShown: false,
         }}
       />
       <Stack.Screen
